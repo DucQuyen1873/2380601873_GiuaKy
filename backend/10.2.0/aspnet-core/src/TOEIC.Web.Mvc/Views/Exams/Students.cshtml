@@ -1,0 +1,103 @@
+@using TOEIC.Exams.Dto
+@using TOEIC.Web.Startup
+@model List<StudentAccountDto>
+@{
+    ViewBag.Title = "Tài khoản Sinh viên";
+    ViewBag.CurrentPageName = PageNames.Students;
+}
+
+<div class="content-header pb-2">
+    <div class="container-fluid d-flex justify-content-between align-items-center">
+        <div>
+            <h4 class="m-0 font-weight-bold text-brand-navy">Quản lý Tài khoản Sinh viên</h4>
+            <small class="text-muted">Danh sách tài khoản Sinh viên dự thi trên ứng dụng di động (MSSV tối thiểu 10 ký tự)</small>
+        </div>
+        <button class="btn btn-toeic-primary" data-bs-toggle="modal" data-bs-target="#createStudentModal" data-toggle="modal" data-target="#createStudentModal">
+            + Thêm Sinh viên
+        </button>
+    </div>
+</div>
+
+<section class="content">
+    <div class="container-fluid">
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success" style="border-radius:10px;">@TempData["SuccessMessage"]</div>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="toeic-alert-danger mb-3">@TempData["ErrorMessage"]</div>
+        }
+
+        <div class="toeic-card overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead style="background:#F8FAFC;font-size:12px;color:#475569;">
+                        <tr>
+                            <th class="pl-4">Mã số sinh viên (MSSV)</th>
+                            <th>Họ và tên</th>
+                            <th>Email</th>
+                            <th>Số lượt thi đã nộp</th>
+                            <th class="pr-4">Trạng thái</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var s in Model)
+                        {
+                            <tr>
+                                <td class="pl-4 font-weight-bold text-brand-navy">@s.StudentCode</td>
+                                <td>@s.FullName</td>
+                                <td class="text-muted">@s.EmailAddress</td>
+                                <td class="font-weight-bold">@s.AttemptCount</td>
+                                <td class="pr-4">
+                                    <span class="badge-toeic-published">● Hoạt động</span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="mt-2 small text-muted">
+            Mật khẩu mặc định tài khoản sinh viên demo đã seed sẵn: <code>1234</code> (MSSV: <code>2380601873</code>, <code>2380601874</code>, <code>2380601875</code>).
+        </div>
+    </div>
+</section>
+
+<div class="modal fade" id="createStudentModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content" style="border-radius:14px;">
+            <form asp-action="CreateStudent" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h5 class="modal-title font-weight-bold text-brand-navy">Tạo tài khoản Sinh viên mới</h5>
+                    <button type="button" class="close btn-close" data-bs-dismiss="modal" data-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label class="small font-weight-bold">Mã số sinh viên (tối thiểu 10 ký tự)</label>
+                        <input type="text" name="StudentCode" minlength="10" maxlength="32" class="form-control" placeholder="VD: 2380601876" required />
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col-6">
+                            <label class="small font-weight-bold">Họ và đệm</label>
+                            <input type="text" name="Surname" class="form-control" placeholder="Nguyễn Văn" required />
+                        </div>
+                        <div class="form-group col-6">
+                            <label class="small font-weight-bold">Tên</label>
+                            <input type="text" name="Name" class="form-control" placeholder="Bình" required />
+                        </div>
+                    </div>
+                    <div class="form-group mb-0">
+                        <label class="small font-weight-bold">Mật khẩu (tối thiểu 4 ký tự)</label>
+                        <input type="text" name="Password" value="1234" minlength="4" class="form-control" required />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-toeic-outline" data-bs-dismiss="modal" data-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-toeic-primary">Tạo tài khoản</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

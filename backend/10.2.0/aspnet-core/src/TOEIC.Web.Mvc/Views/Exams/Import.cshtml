@@ -1,0 +1,248 @@
+@using TOEIC.Exams.Dto
+@using TOEIC.Web.Startup
+@model DocxImportResultDto
+@{
+    ViewBag.Title = "Import Đề thi từ File Word (.docx)";
+    ViewBag.CurrentPageName = PageNames.ExamImport;
+    var firstErrQ = Model?.Errors.FirstOrDefault(e => e.QuestionNumber.HasValue)?.QuestionNumber;
+    var defaultEditQ = Model?.EditableQuestions.FirstOrDefault(q => q.QuestionNumber == firstErrQ)
+        ?? Model?.EditableQuestions.FirstOrDefault();
+}
+
+<div class="content-header pb-2">
+    <div class="container-fluid">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="m-0 font-weight-bold text-brand-navy">Import Đề thi từ File Word (.docx)</h4>
+                <small class="text-muted">Kiểm định toàn bộ bộ thẻ [2380601873_...] trước khi lưu vào SQL Server</small>
+            </div>
+            <a asp-action="Index" class="btn btn-toeic-outline"><i class="fas fa-arrow-left mr-1"></i> Danh sách đề thi</a>
+        </div>
+    </div>
+</div>
+
+<section class="content">
+    <div class="container-fluid">
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="toeic-alert-danger mb-3"><i class="fas fa-times-circle mr-1"></i> @TempData["ErrorMessage"]</div>
+        }
+        @if (ViewBag.InfoMessage != null)
+        {
+            <div class="toeic-alert-info mb-3"><i class="fas fa-info-circle mr-1"></i> @ViewBag.InfoMessage</div>
+        }
+
+        <!-- Upload Box -->
+        <div class="toeic-alert-info mb-3">
+            <form asp-action="UploadDocx" method="post" enctype="multipart/form-data" class="d-flex flex-wrap justify-content-between align-items-center">
+                @Html.AntiForgeryToken()
+                <div class="mb-2 mb-md-0" style="max-width:720px;">
+                    <div class="font-weight-bold" style="font-size:15px;">
+                        <i class="fas fa-file-word mr-1"></i>
+                        @(Model != null ? $"File đang kiểm tra: {Model.SourceFileName}" : "Chọn file Word đề thi TOEIC Reading (.docx)")
+                    </div>
+                    <div class="small text-muted mt-1">
+                        Bộ thẻ bắt buộc: <code>[2380601873_EXAM]</code>, <code>[2380601873_TIME]</code>, <code>[2380601873_PART]</code>, <code>[2380601873_GROUP]</code>, <code>[2380601873_PASSAGE]</code>, <code>[2380601873_Q101..Q200]</code>, <code>_A.._D</code>, <code>_ANS</code>, <code>_HINT</code>, <code>_SHUFFLE_Q</code>, <code>_SHUFFLE_A</code>.
+                    </div>
+                </div>
+                <div class="d-flex align-items-center">
+                    <input type="file" name="file" accept=".docx" class="form-control-file mr-2" required />
+                    <button type="submit" class="btn btn-toeic-primary px-4 text-nowrap">
+                        <i class="fas fa-upload mr-1"></i> Kiểm tra &amp; Import
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        @if (Model != null && !Model.Success)
+        {
+            <!-- Red Error Banner (Matching Figma Screen 03) -->
+            <div class="toeic-alert-danger d-flex flex-wrap justify-content-between align-items-center mb-3">
+                <div>
+                    <strong>✖ Phát hiện @Model.Errors.Count lỗi định dạng — Hệ thống đã HỦY lưu vào CSDL (0 bản ghi được lưu).</strong>
+                    <div class="small mt-1">Bạn có thể sửa file .docx rồi upload lại, hoặc sửa trực tiếp các câu lỗi bên dưới (lưu tạm trong bộ nhớ) rồi bấm <strong>Kiểm tra lại &amp; Lưu DB</strong>.</div>
+                </div>
+                <form asp-action="CommitDraft" method="post" class="mt-2 mt-md-0">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="draftToken" value="@Model.DraftToken" />
+                    <button type="submit" class="btn btn-toeic-success">
+                        <i class="fas fa-check-double mr-1"></i> Kiểm tra lại &amp; Lưu DB
+                    </button>
+                </form>
+            </div>
+
+            <div class="row">
+                <!-- Left: All Errors List -->
+                <div class="col-lg-7 mb-3">
+                    <div class="toeic-card p-3 h-100">
+                        <h6 class="font-weight-bold text-brand-navy mb-3">Danh sách toàn bộ lỗi phát hiện (@Model.Errors.Count lỗi)</h6>
+                        <div style="max-height:540px;overflow-y:auto;">
+                            @foreach (var err in Model.Errors)
+                            {
+                                var targetQ = err.QuestionNumber.HasValue
+                                    ? Model.EditableQuestions.FirstOrDefault(q => q.QuestionNumber == err.QuestionNumber.Value)
+                                    : null;
+                                <div class="d-flex justify-content-between align-items-center p-2 mb-2" style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;">
+                                    <div>
+                                        <span class="badge-toeic-error mr-2">
+                                            @(err.PartNumber.HasValue ? $"Part {err.PartNumber}" : "Chung")
+                                            @(err.QuestionNumber.HasValue ? $" • Câu {err.QuestionNumber}" : "")
+                                        </span>
+                                        <span style="font-size:13px;color:#0F172A;">@err.Reason</span>
+                                    </div>
+                                    @if (targetQ != null)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-toeic-outline ml-2 text-nowrap"
+                                                onclick="loadQuestionToFix(@targetQ.TempIndex)">
+                                            Sửa nhanh
+                                        </button>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Inline Quick-Fix Panel -->
+                <div class="col-lg-5 mb-3">
+                    <div class="toeic-card p-3 h-100" style="border-color:#2563EB;">
+                        <h6 class="font-weight-bold text-brand-navy mb-2">
+                            <i class="fas fa-wrench mr-1"></i> Sửa nhanh trực tiếp (lưu tạm)
+                        </h6>
+                        @if (Model.EditableQuestions.Any())
+                        {
+                            <div class="form-group mb-2">
+                                <label class="small font-weight-bold">Chọn câu hỏi trong bản tạm:</label>
+                                <select id="draftQuestionSelector" class="form-control form-control-sm" onchange="loadQuestionToFix(this.value)">
+                                    @foreach (var q in Model.EditableQuestions)
+                                    {
+                                        <option value="@q.TempIndex" selected="@(defaultEditQ != null && q.TempIndex == defaultEditQ.TempIndex)">
+                                            Part @q.PartNumber — Câu @q.QuestionNumber (Index #@q.TempIndex)
+                                        </option>
+                                    }
+                                </select>
+                            </div>
+
+                            <form asp-action="FixDraftQuestion" method="post" id="fixDraftForm">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="DraftToken" value="@Model.DraftToken" />
+                                <input type="hidden" name="TempIndex" id="fixTempIndex" value="@defaultEditQ?.TempIndex" />
+
+                                <div class="form-row">
+                                    <div class="form-group col-4 mb-2">
+                                        <label class="small font-weight-bold">Số câu (101–200)</label>
+                                        <input type="number" name="QuestionNumber" id="fixQNum" class="form-control form-control-sm" value="@defaultEditQ?.QuestionNumber" required />
+                                    </div>
+                                    <div class="form-group col-4 mb-2">
+                                        <label class="small font-weight-bold">Đáp án đúng</label>
+                                        <select name="CorrectAnswer" id="fixAns" class="form-control form-control-sm">
+                                            <option value="A">A</option>
+                                            <option value="B">B</option>
+                                            <option value="C">C</option>
+                                            <option value="D">D</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group col-4 mb-2">
+                                        <label class="small font-weight-bold">Hoán vị Q / A</label>
+                                        <div class="d-flex">
+                                            <select name="ShuffleQ" id="fixShufQ" class="form-control form-control-sm mr-1" title="SHUFFLE_Q">
+                                                <option value="0">Q:0</option>
+                                                <option value="1">Q:1</option>
+                                            </select>
+                                            <select name="ShuffleA" id="fixShufA" class="form-control form-control-sm" title="SHUFFLE_A">
+                                                <option value="0">A:0</option>
+                                                <option value="1">A:1</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="form-group mb-2">
+                                    <label class="small font-weight-bold">Nội dung câu hỏi</label>
+                                    <textarea name="Content" id="fixContent" rows="2" class="form-control form-control-sm">@defaultEditQ?.Content</textarea>
+                                </div>
+
+                                <div class="form-group mb-1">
+                                    <label class="small font-weight-bold">Đáp án A</label>
+                                    <input type="text" name="OptionA" id="fixOptA" class="form-control form-control-sm" value="@defaultEditQ?.OptionA" />
+                                </div>
+                                <div class="form-group mb-1">
+                                    <label class="small font-weight-bold">Đáp án B</label>
+                                    <input type="text" name="OptionB" id="fixOptB" class="form-control form-control-sm" value="@defaultEditQ?.OptionB" />
+                                </div>
+                                <div class="form-group mb-1">
+                                    <label class="small font-weight-bold">Đáp án C</label>
+                                    <input type="text" name="OptionC" id="fixOptC" class="form-control form-control-sm" value="@defaultEditQ?.OptionC" />
+                                </div>
+                                <div class="form-group mb-2">
+                                    <label class="small font-weight-bold">Đáp án D</label>
+                                    <input type="text" name="OptionD" id="fixOptD" class="form-control form-control-sm" value="@defaultEditQ?.OptionD" />
+                                </div>
+                                <div class="form-group mb-3">
+                                    <label class="small font-weight-bold">Gợi ý (theo nội dung đáp án)</label>
+                                    <textarea name="Hint" id="fixHint" rows="2" class="form-control form-control-sm">@defaultEditQ?.Hint</textarea>
+                                </div>
+
+                                <button type="submit" class="btn btn-toeic-primary btn-block btn-sm">
+                                    <i class="fas fa-save mr-1"></i> Cập nhật tạm &amp; Kiểm tra lại lỗi
+                                </button>
+                            </form>
+                        }
+                        else
+                        {
+                            <p class="text-muted small">Không đọc được câu hỏi nào từ file. Vui lòng sửa cấu trúc thẻ trong Word và upload lại.</p>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <!-- Empty state guide -->
+            <div class="toeic-card p-4">
+                <h6 class="font-weight-bold text-brand-navy mb-2">Hướng dẫn cấu trúc file Word đề thi chuẩn</h6>
+                <p class="text-muted small mb-2">Hệ thống hỗ trợ đầy đủ 100 câu TOEIC Reading (Part 5: 101–130, Part 6: 131–146, Part 7: 147–200) gồm văn bản, bảng biểu Word và hình ảnh nhúng.</p>
+                <pre class="p-3 mb-0" style="background:#0F172A;color:#E2E8F0;border-radius:10px;font-size:12px;">[2380601873_EXAM] TOEIC Reading Test 03
+[2380601873_TIME] 75
+[2380601873_PART] 5
+[2380601873_Q101] York Development Corporation marked the ------- of the Ford Road office complex...
+[2380601873_A] opens
+[2380601873_B] opening
+[2380601873_C] opened
+[2380601873_D] openly
+[2380601873_ANS] B
+[2380601873_HINT] Sau mạo từ "the" và trước giới từ "of" cần danh từ: "opening".
+[2380601873_SHUFFLE_Q] 1
+[2380601873_SHUFFLE_A] 1
+[2380601873_ENDQ]</pre>
+            </div>
+        }
+    </div>
+</section>
+
+@section scripts {
+    @if (Model != null && Model.EditableQuestions.Any())
+    {
+        <script>
+            const draftQuestions = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.EditableQuestions));
+            function loadQuestionToFix(tempIndex) {
+                const idx = parseInt(tempIndex, 10);
+                const q = draftQuestions.find(x => x.TempIndex === idx);
+                if (!q) return;
+                document.getElementById('draftQuestionSelector').value = q.TempIndex;
+                document.getElementById('fixTempIndex').value = q.TempIndex;
+                document.getElementById('fixQNum').value = q.QuestionNumber;
+                document.getElementById('fixContent').value = q.Content || '';
+                document.getElementById('fixOptA').value = q.OptionA || '';
+                document.getElementById('fixOptB').value = q.OptionB || '';
+                document.getElementById('fixOptC').value = q.OptionC || '';
+                document.getElementById('fixOptD').value = q.OptionD || '';
+                document.getElementById('fixAns').value = ['A','B','C','D'].includes(q.CorrectAnswer) ? q.CorrectAnswer : 'A';
+                document.getElementById('fixHint').value = q.Hint || '';
+                document.getElementById('fixShufQ').value = q.ShuffleQ === 1 ? '1' : '0';
+                document.getElementById('fixShufA').value = q.ShuffleA === 0 ? '0' : '1';
+            }
+            loadQuestionToFix(@(defaultEditQ?.TempIndex ?? 0));
+        </script>
+    }
+}

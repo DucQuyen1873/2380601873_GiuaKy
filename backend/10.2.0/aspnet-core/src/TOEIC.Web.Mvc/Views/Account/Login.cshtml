@@ -1,0 +1,53 @@
+﻿@using Abp.Authorization.Users
+@model TOEIC.Web.Models.Account.LoginFormViewModel
+@{
+    ViewBag.Title = "Đăng nhập Giảng viên";
+}
+@section scripts
+{
+    <environment names="Development">
+        <script src="~/view-resources/Views/Account/Login.js" asp-append-version="true"></script>
+    </environment>
+    <environment names="Staging,Production">
+        <script src="~/view-resources/Views/Account/Login.min.js" asp-append-version="true"></script>
+    </environment>
+}
+
+<h3 style="font-weight:700;color:#0F172A;margin-bottom:6px;">Đăng nhập Giảng viên</h3>
+<p style="font-size:13px;color:#475569;margin-bottom:20px;">Vui lòng nhập tài khoản Giảng viên hoặc Quản trị viên</p>
+
+<div id="LoginErrorBox" class="toeic-alert-danger mb-3" style="display:none;font-size:13px;"></div>
+
+<form id="LoginForm" asp-action="Login" method="post">
+    <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+    <input type="hidden" name="returnUrlHash" />
+
+    <div class="form-group mb-3">
+        <label style="font-size:13px;font-weight:600;color:#0F172A;">Tên đăng nhập / Email</label>
+        <input type="text" name="usernameOrEmailAddress" class="form-control" style="height:44px;border-radius:8px;background:#F8FAFC;" placeholder="giangvien" required autofocus maxlength="@AbpUserBase.MaxEmailAddressLength">
+    </div>
+
+    <div class="form-group mb-3">
+        <label style="font-size:13px;font-weight:600;color:#0F172A;">Mật khẩu</label>
+        <input type="password" name="Password" class="form-control" style="height:44px;border-radius:8px;background:#F8FAFC;" autocomplete="current-password" placeholder="••••••" required maxlength="@AbpUserBase.MaxPlainPasswordLength">
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="icheck-primary">
+            <input type="checkbox" id="RememberMe" name="RememberMe" value="true">
+            <label for="RememberMe" style="font-size:13px;font-weight:400;color:#475569;">Ghi nhớ đăng nhập</label>
+        </div>
+        <span style="font-size:12px;font-weight:600;color:#2563EB;">Cổng riêng Giảng viên</span>
+    </div>
+
+    <button type="submit" id="LoginButton" class="btn btn-toeic-primary btn-block py-2 mb-3" style="height:44px;">
+        Đăng nhập hệ thống
+    </button>
+</form>
+
+<div class="toeic-alert-warning" style="font-size:12px;line-height:1.5;">
+    <strong>⚠ Lưu ý phân quyền:</strong> Tài khoản Sinh viên không được phép đăng nhập tại trang này. Sinh viên vui lòng sử dụng ứng dụng di động.
+</div>
+<div class="mt-3 text-muted" style="font-size:11px;">
+    Tài khoản demo Giảng viên: <code>giangvien</code> / <code>123456</code> (hoặc <code>admin</code> / <code>123qwe</code>)
+</div>

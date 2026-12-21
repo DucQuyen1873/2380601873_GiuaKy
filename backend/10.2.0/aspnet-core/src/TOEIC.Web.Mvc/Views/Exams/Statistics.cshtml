@@ -1,0 +1,187 @@
+@using TOEIC.Exams
+@using TOEIC.Exams.Dto
+@using TOEIC.Web.Startup
+@model ExamStatisticsDto
+@{
+    ViewBag.Title = "Thống kê & Phân tích Kết quả";
+    ViewBag.CurrentPageName = PageNames.ExamStatistics;
+    var allExams = ViewBag.AllExams as List<ExamListItemDto> ?? new List<ExamListItemDto>();
+    var top1 = Model?.TopWrongQuestions.FirstOrDefault();
+}
+
+<div class="content-header pb-2">
+    <div class="container-fluid">
+        <div class="d-flex flex-wrap justify-content-between align-items-center">
+            <div>
+                <h4 class="m-0 font-weight-bold text-brand-navy">Thống kê &amp; Phân tích Kết quả</h4>
+                <small class="text-muted">Thống kê lượt thi, điểm trung bình và Top 10 câu sai nhiều nhất theo Câu gốc</small>
+            </div>
+            @if (allExams.Any())
+            {
+                <form method="get" asp-action="Statistics" class="form-inline mt-2 mt-md-0">
+                    <label class="small font-weight-bold mr-2">Chọn đề thi:</label>
+                    <select name="id" class="form-control form-control-sm" style="min-width:260px;border-radius:8px;" onchange="this.form.submit()">
+                        @foreach (var ex in allExams)
+                        {
+                            <option value="@ex.Id" selected="@(Model != null && ex.Id == Model.ExamId)">
+                                @ex.Title (@(ex.Status == ExamStatus.Published ? "Đã xuất bản" : "Nháp"))
+                            </option>
+                        }
+                    </select>
+                </form>
+            }
+        </div>
+    </div>
+</div>
+
+<section class="content">
+    <div class="container-fluid">
+        @if (Model == null)
+        {
+            <div class="toeic-card p-5 text-center text-muted">
+                Chưa có đề thi nào để thống kê.
+            </div>
+        }
+        else
+        {
+            <!-- 4 KPI Cards (Matching Figma Screen 06) -->
+            <div class="row mb-3">
+                <div class="col-md-3 col-sm-6 mb-2">
+                    <div class="toeic-kpi-card">
+                        <div class="toeic-kpi-title">Số lượt làm bài</div>
+                        <div class="toeic-kpi-value text-brand-primary">@Model.TotalAttempts lượt</div>
+                        <div class="toeic-kpi-sub">@Model.SubmittedAttempts nộp tay • @Model.AutoSubmittedAttempts hết giờ tự nộp</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6 mb-2">
+                    <div class="toeic-kpi-card">
+                        <div class="toeic-kpi-title">Điểm trung bình</div>
+                        <div class="toeic-kpi-value text-status-success">@Model.AverageScore.ToString("0.##") / 100</div>
+                        <div class="toeic-kpi-sub">Cao nhất: @Model.HighestScore.ToString("0.##") • Thấp nhất: @Model.LowestScore.ToString("0.##")</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6 mb-2">
+                    <div class="toeic-kpi-card">
+                        <div class="toeic-kpi-title">Câu bỏ qua trung bình</div>
+                        <div class="toeic-kpi-value text-status-warning">@Model.AverageSkipped.ToString("0.#") câu</div>
+                        <div class="toeic-kpi-sub">Thống kê tách riêng với làm sai</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6 mb-2">
+                    <div class="toeic-kpi-card">
+                        <div class="toeic-kpi-title">Câu sai nhiều nhất</div>
+                        <div class="toeic-kpi-value text-status-danger">
+                            @(top1 != null && top1.WrongCount > 0 ? $"Câu gốc {top1.OriginalQuestionNumber}" : "—")
+                        </div>
+                        <div class="toeic-kpi-sub">
+                            @(top1 != null && top1.WrongCount > 0 ? $"Part {top1.PartNumber} • Sai {top1.WrongRatePercent}% ({top1.WrongCount}/{top1.TotalAttempts})" : "Chưa có dữ liệu lượt thi")
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top 10 Most Missed Questions (By Original Question) -->
+            <div class="toeic-card overflow-hidden mb-4">
+                <div class="p-3 d-flex justify-content-between align-items-center" style="border-bottom:1px solid #E2E8F0;">
+                    <h6 class="m-0 font-weight-bold text-brand-navy">
+                        Top 10 Câu hỏi nhiều sinh viên làm sai nhất (Ánh xạ theo Câu gốc)
+                    </h6>
+                    <span class="small text-muted">Tổng mẫu: <strong>@Model.TotalAttempts</strong> lượt đã nộp</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead style="background:#F8FAFC;font-size:12px;color:#475569;">
+                            <tr>
+                                <th class="pl-4" style="width:70px;">Hạng</th>
+                                <th style="width:90px;">Part</th>
+                                <th style="width:110px;">Câu gốc</th>
+                                <th>Nội dung câu hỏi gốc (tóm tắt)</th>
+                                <th style="width:110px;">Lượt sai</th>
+                                <th style="width:150px;">Tỷ lệ sai</th>
+                                <th class="pr-4" style="width:130px;">Bỏ qua (riêng)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (!Model.TopWrongQuestions.Any())
+                            {
+                                <tr>
+                                    <td colspan="7" class="text-center py-4 text-muted">Chưa có sinh viên nào hoàn thành đề thi này.</td>
+                                </tr>
+                            }
+                            @foreach (var item in Model.TopWrongQuestions)
+                            {
+                                <tr>
+                                    <td class="pl-4 font-weight-bold text-brand-navy">#@item.Rank</td>
+                                    <td><span class="badge badge-light border">Part @item.PartNumber</span></td>
+                                    <td class="font-weight-bold">Câu @item.OriginalQuestionNumber</td>
+                                    <td style="font-size:13px;">@item.ContentSnippet</td>
+                                    <td class="font-weight-bold text-status-danger">@item.WrongCount / @item.TotalAttempts</td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <span class="font-weight-bold text-status-danger mr-2" style="min-width:48px;">@item.WrongRatePercent%</span>
+                                            <div class="progress flex-grow-1" style="height:6px;">
+                                                <div class="progress-bar bg-danger" style="width:@item.WrongRatePercent%"></div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="pr-4 font-weight-bold text-status-warning">@item.SkippedCount (@item.SkippedRatePercent%)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Recent Student Attempts -->
+            <div class="toeic-card overflow-hidden">
+                <div class="p-3" style="border-bottom:1px solid #E2E8F0;">
+                    <h6 class="m-0 font-weight-bold text-brand-navy">Lịch sử nộp bài gần đây (@Model.RecentAttempts.Count)</h6>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead style="background:#F8FAFC;font-size:12px;color:#475569;">
+                            <tr>
+                                <th class="pl-4">MSSV</th>
+                                <th>Sinh viên</th>
+                                <th>Thời gian nộp</th>
+                                <th>Trạng thái</th>
+                                <th>Đúng</th>
+                                <th>Sai</th>
+                                <th>Bỏ qua</th>
+                                <th class="pr-4">Điểm</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (!Model.RecentAttempts.Any())
+                            {
+                                <tr><td colspan="8" class="text-center py-3 text-muted">Chưa có lượt nộp bài nào.</td></tr>
+                            }
+                            @foreach (var att in Model.RecentAttempts)
+                            {
+                                <tr>
+                                    <td class="pl-4 font-weight-bold">@att.StudentCode</td>
+                                    <td>@att.StudentName</td>
+                                    <td>@(att.SubmittedAtUtc?.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss"))</td>
+                                    <td>
+                                        @if (att.Status == AttemptStatus.AutoSubmitted)
+                                        {
+                                            <span class="badge-toeic-draft">Hết giờ tự nộp</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge-toeic-published">Nộp chủ động</span>
+                                        }
+                                    </td>
+                                    <td class="text-status-success font-weight-bold">@att.CorrectCount</td>
+                                    <td class="text-status-danger font-weight-bold">@att.WrongCount</td>
+                                    <td class="text-muted">@att.SkippedCount</td>
+                                    <td class="pr-4 font-weight-bold text-brand-navy">@att.Score.ToString("0.##") / 100</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    </div>
+</section>

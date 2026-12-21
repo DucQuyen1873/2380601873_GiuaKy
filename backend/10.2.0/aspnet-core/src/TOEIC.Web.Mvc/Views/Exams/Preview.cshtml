@@ -1,0 +1,295 @@
+@using TOEIC.Exams
+@using TOEIC.Exams.Dto
+@using TOEIC.Web.Startup
+@model ExamPreviewDto
+@{
+    ViewBag.Title = "Xem trước & Chỉnh sửa Đề thi";
+    ViewBag.CurrentPageName = PageNames.Exams;
+}
+
+<div class="content-header pb-2">
+    <div class="container-fluid">
+        <div class="toeic-card p-3 d-flex flex-wrap justify-content-between align-items-center">
+            <div>
+                <div class="d-flex align-items-center">
+                    <h4 class="m-0 font-weight-bold text-brand-navy mr-2">@Model.Title</h4>
+                    @if (Model.Status == ExamStatus.Published)
+                    {
+                        <span class="badge-toeic-published">● Đã xuất bản</span>
+                    }
+                    else
+                    {
+                        <span class="badge-toeic-draft">● Nháp</span>
+                    }
+                </div>
+                <small class="text-muted">
+                    @Model.DurationMinutes phút • @Model.TotalQuestions câu •
+                    @(Model.CanEdit ? "Có thể rà soát chính tả và chỉnh sửa trực tiếp từng câu" : "Đề đã xuất bản / có lượt thi — chỉ xem trước (chế độ đọc)")
+                </small>
+            </div>
+            <div class="mt-2 mt-md-0 d-flex align-items-center">
+                <div class="custom-control custom-switch mr-3">
+                    <input type="checkbox" class="custom-control-input" id="toggleAnswers" checked onchange="toggleAnswerBlocks()">
+                    <label class="custom-control-label small font-weight-bold" for="toggleAnswers">Hiện đáp án &amp; gợi ý</label>
+                </div>
+                <a asp-action="Index" class="btn btn-sm btn-toeic-outline mr-2">← Danh sách</a>
+                @if (Model.Status == ExamStatus.Draft)
+                {
+                    <form asp-action="Publish" asp-route-id="@Model.Id" method="post" class="d-inline"
+                          onsubmit="return confirm('Xác nhận xuất bản đề thi? Hệ thống sẽ trộn cố định theo quy tắc hoán vị và mở cho sinh viên dự thi.');">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-sm btn-toeic-success px-3">🚀 Xuất bản đề thi</button>
+                    </form>
+                }
+                else
+                {
+                    <a asp-action="Statistics" asp-route-id="@Model.Id" class="btn btn-sm btn-toeic-primary px-3">📊 Xem thống kê</a>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<section class="content">
+    <div class="container-fluid">
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success" style="border-radius:10px;">@TempData["SuccessMessage"]</div>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="toeic-alert-danger mb-3">@TempData["ErrorMessage"]</div>
+        }
+
+        @if (Model.CanEdit)
+        {
+            <form asp-action="UpdateExamMeta" method="post" class="toeic-card p-3 mb-3">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="ExamId" value="@Model.Id" />
+                <div class="form-row align-items-end">
+                    <div class="col-md-7">
+                        <label class="small font-weight-bold mb-1">Tên đề thi</label>
+                        <input type="text" name="Title" value="@Model.Title" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="small font-weight-bold mb-1">Thời gian làm bài (phút)</label>
+                        <input type="number" name="DurationMinutes" value="@Model.DurationMinutes" min="1" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-sm btn-toeic-outline btn-block">Lưu tiêu đề</button>
+                    </div>
+                </div>
+            </form>
+        }
+
+        <!-- Part Tabs (Matching Figma Screen 04) -->
+        <ul class="nav nav-pills mb-3" id="partTabs" role="tablist">
+            @for (int i = 0; i < Model.Parts.Count; i++)
+            {
+                var p = Model.Parts[i];
+                var qCount = p.StandaloneQuestions.Count + p.Groups.Sum(g => g.Questions.Count);
+                <li class="nav-item mr-2">
+                    <a class="nav-link @(i == 0 ? "active" : "")" style="border-radius:8px;font-weight:600;"
+                       data-bs-toggle="pill" data-toggle="pill" href="#part-@p.PartNumber" role="tab">
+                        Part @p.PartNumber (@qCount câu@(p.Groups.Any() ? $" • {p.Groups.Count} nhóm" : ""))
+                    </a>
+                </li>
+            }
+        </ul>
+
+        <div class="tab-content">
+            @for (int i = 0; i < Model.Parts.Count; i++)
+            {
+                var p = Model.Parts[i];
+                <div class="tab-pane fade @(i == 0 ? "show active" : "")" id="part-@p.PartNumber" role="tabpanel">
+                    @if (p.PartNumber == 5)
+                    {
+                        <div class="row">
+                            @foreach (var q in p.StandaloneQuestions)
+                            {
+                                <div class="col-lg-6 mb-3">
+                                    @await Html.PartialAsync("_QuestionCard", (q, Model.Id, Model.CanEdit))
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        foreach (var grp in p.Groups)
+                        {
+                            <div class="toeic-card p-3 mb-4">
+                                <div class="font-weight-bold text-brand-navy mb-3 pb-2" style="border-bottom:1px solid #E2E8F0;">
+                                    Nhóm @grp.GroupCode — @grp.Instruction
+                                </div>
+                                <div class="row">
+                                    <!-- Left: Passages (Text, Word Tables, Images) -->
+                                    <div class="col-lg-6 mb-3 mb-lg-0">
+                                        <div style="position:sticky;top:16px;max-height:78vh;overflow-y:auto;">
+                                            @foreach (var pass in grp.Passages)
+                                            {
+                                                <div class="toeic-passage-box mb-3">
+                                                    <div class="small font-weight-bold text-brand-primary mb-2">
+                                                        Đoạn @pass.PassageOrder • @pass.PassageType
+                                                    </div>
+                                                    @foreach (var imgUrl in pass.ImageUrls)
+                                                    {
+                                                        <div class="text-center mb-2">
+                                                            <img src="@imgUrl" alt="Passage Image" />
+                                                        </div>
+                                                    }
+                                                    @if (!string.IsNullOrWhiteSpace(pass.ContentHtml))
+                                                    {
+                                                        <div>@Html.Raw(pass.ContentHtml)</div>
+                                                    }
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                    <!-- Right: Group Questions -->
+                                    <div class="col-lg-6">
+                                        @foreach (var q in grp.Questions)
+                                        {
+                                            <div class="mb-3">
+                                                @await Html.PartialAsync("_QuestionCard", (q, Model.Id, Model.CanEdit))
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- Edit Question Modal -->
+<div class="modal fade" id="editQuestionModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+        <div class="modal-content" style="border-radius:14px;">
+            <form id="editQuestionForm" onsubmit="submitQuestionEdit(event)">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="ExamId" value="@Model.Id" />
+                <input type="hidden" name="QuestionId" id="eqId" />
+                <div class="modal-header">
+                    <h5 class="modal-title font-weight-bold text-brand-navy" id="eqTitle">Chỉnh sửa câu hỏi</h5>
+                    <button type="button" class="close btn-close" data-bs-dismiss="modal" data-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="eqError" class="toeic-alert-danger mb-3 d-none"></div>
+                    <div class="form-group">
+                        <label class="small font-weight-bold">Nội dung câu hỏi (Part 6 có thể để trống)</label>
+                        <textarea name="Content" id="eqContent" rows="3" class="form-control"></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col-md-6">
+                            <label class="small font-weight-bold">Đáp án A</label>
+                            <input type="text" name="OptionA" id="eqOptA" class="form-control" required />
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label class="small font-weight-bold">Đáp án B</label>
+                            <input type="text" name="OptionB" id="eqOptB" class="form-control" required />
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label class="small font-weight-bold">Đáp án C</label>
+                            <input type="text" name="OptionC" id="eqOptC" class="form-control" required />
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label class="small font-weight-bold">Đáp án D</label>
+                            <input type="text" name="OptionD" id="eqOptD" class="form-control" required />
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col-md-4">
+                            <label class="small font-weight-bold">Đáp án đúng</label>
+                            <select name="CorrectAnswer" id="eqAns" class="form-control">
+                                <option value="A">A</option>
+                                <option value="B">B</option>
+                                <option value="C">C</option>
+                                <option value="D">D</option>
+                            </select>
+                        </div>
+                        <div class="form-group col-md-4 d-flex align-items-end">
+                            <div class="custom-control custom-checkbox mb-2">
+                                <input type="checkbox" class="custom-control-input" id="eqShufQ" name="AllowShuffleQuestion" value="true">
+                                <label class="custom-control-label small font-weight-bold" for="eqShufQ">Cho phép hoán vị câu (SHUFFLE_Q)</label>
+                            </div>
+                        </div>
+                        <div class="form-group col-md-4 d-flex align-items-end">
+                            <div class="custom-control custom-checkbox mb-2">
+                                <input type="checkbox" class="custom-control-input" id="eqShufA" name="AllowShuffleAnswers" value="true">
+                                <label class="custom-control-label small font-weight-bold" for="eqShufA">Cho phép hoán vị đáp án (SHUFFLE_A)</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group mb-0">
+                        <label class="small font-weight-bold">Gợi ý / Giải thích (viết theo nội dung đáp án)</label>
+                        <textarea name="Hint" id="eqHint" rows="2" class="form-control" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-toeic-outline" data-bs-dismiss="modal" data-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-toeic-primary px-4">Lưu thay đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        function toggleAnswerBlocks() {
+            const show = document.getElementById('toggleAnswers').checked;
+            document.querySelectorAll('.answer-reveal-block').forEach(el => {
+                el.style.display = show ? '' : 'none';
+            });
+            document.querySelectorAll('.toeic-option-row[data-is-correct="true"]').forEach(el => {
+                el.classList.toggle('is-correct', show);
+            });
+        }
+
+        function openEditQuestion(btn) {
+            const d = btn.dataset;
+            document.getElementById('eqId').value = d.id;
+            document.getElementById('eqTitle').innerText = 'Chỉnh sửa Câu ' + d.qnum + ' (Part ' + d.part + ')';
+            document.getElementById('eqContent').value = d.content || '';
+            document.getElementById('eqOptA').value = d.opta || '';
+            document.getElementById('eqOptB').value = d.optb || '';
+            document.getElementById('eqOptC').value = d.optc || '';
+            document.getElementById('eqOptD').value = d.optd || '';
+            document.getElementById('eqAns').value = d.ans || 'A';
+            document.getElementById('eqHint').value = d.hint || '';
+            document.getElementById('eqShufQ').checked = d.shufq === 'true';
+            document.getElementById('eqShufA').checked = d.shufa === 'true';
+            document.getElementById('eqError').classList.add('d-none');
+            const el = document.getElementById('editQuestionModal');
+            if (window.bootstrap && bootstrap.Modal) {
+                bootstrap.Modal.getOrCreateInstance(el).show();
+            } else {
+                $('#editQuestionModal').modal('show');
+            }
+        }
+
+        async function submitQuestionEdit(e) {
+            e.preventDefault();
+            const form = document.getElementById('editQuestionForm');
+            const formData = new FormData(form);
+            if (!document.getElementById('eqShufQ').checked) formData.set('AllowShuffleQuestion', 'false');
+            if (!document.getElementById('eqShufA').checked) formData.set('AllowShuffleAnswers', 'false');
+
+            const resp = await fetch('/Exams/UpdateQuestion', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await resp.json();
+            if (data.success) {
+                location.reload();
+            } else {
+                const err = document.getElementById('eqError');
+                err.innerText = data.message || 'Lỗi khi lưu câu hỏi.';
+                err.classList.remove('d-none');
+            }
+        }
+    </script>
+}

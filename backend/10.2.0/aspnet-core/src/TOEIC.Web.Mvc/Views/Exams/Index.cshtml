@@ -1,0 +1,231 @@
+@using TOEIC.Exams
+@using TOEIC.Exams.Dto
+@using TOEIC.Web.Startup
+@model DashboardSummaryDto
+@{
+    ViewBag.Title = "Quản lý Đề thi TOEIC Reading";
+    ViewBag.CurrentPageName = PageNames.Exams;
+    var search = ViewBag.Search as string;
+    ExamStatus? statusFilter = ViewBag.Status as ExamStatus?;
+}
+
+<div class="content-header pb-2">
+    <div class="container-fluid">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="m-0 font-weight-bold text-brand-navy">Quản lý Đề thi TOEIC Reading</h4>
+                <small class="text-muted">Danh sách đề thi, trạng thái xuất bản và kích hoạt ca thi</small>
+            </div>
+            <a asp-action="Import" class="btn btn-toeic-primary px-3 py-2">
+                <i class="fas fa-file-upload mr-1"></i> + Import đề từ Word (.docx)
+            </a>
+        </div>
+    </div>
+</div>
+
+<section class="content">
+    <div class="container-fluid">
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show" style="border-radius:10px;">
+                <i class="fas fa-check-circle mr-1"></i> @TempData["SuccessMessage"]
+                <button type="button" class="close btn-close" data-bs-dismiss="alert" data-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="toeic-alert-danger mb-3">
+                <i class="fas fa-exclamation-triangle mr-1"></i> @TempData["ErrorMessage"]
+            </div>
+        }
+
+        <!-- 4 KPI Summary Cards (Matching Figma Screen 02) -->
+        <div class="row mb-3">
+            <div class="col-md-3 col-sm-6 mb-2">
+                <div class="toeic-kpi-card">
+                    <div class="toeic-kpi-title">Tổng số đề thi</div>
+                    <div class="toeic-kpi-value text-brand-primary">@Model.TotalExams</div>
+                    <div class="toeic-kpi-sub">@Model.PublishedExams đã xuất bản • @Model.DraftExams nháp</div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-2">
+                <div class="toeic-kpi-card">
+                    <div class="toeic-kpi-title">Đề đang mở thi</div>
+                    <div class="toeic-kpi-value text-status-success">@Model.PublishedExams</div>
+                    <div class="toeic-kpi-sub">Hiển thị trên App Sinh viên</div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-2">
+                <div class="toeic-kpi-card">
+                    <div class="toeic-kpi-title">Tổng lượt dự thi</div>
+                    <div class="toeic-kpi-value text-brand-navy">@Model.TotalAttempts</div>
+                    <div class="toeic-kpi-sub">Đã nộp bài &amp; chấm điểm</div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-2">
+                <div class="toeic-kpi-card">
+                    <div class="toeic-kpi-title">Điểm trung bình</div>
+                    <div class="toeic-kpi-value text-status-warning">@Model.AverageScore.ToString("0.##") / 100</div>
+                    <div class="toeic-kpi-sub">Thang điểm gốc (không quy đổi 495)</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search & Filter Bar -->
+        <form method="get" asp-action="Index" class="toeic-card p-3 mb-3">
+            <div class="row align-items-center">
+                <div class="col-md-5 mb-2 mb-md-0">
+                    <input type="text" name="search" value="@search" class="form-control" style="border-radius:8px;" placeholder="🔍 Tìm kiếm tên đề thi..." />
+                </div>
+                <div class="col-md-3 mb-2 mb-md-0">
+                    <select name="status" class="form-control" style="border-radius:8px;">
+                        <option value="">Trạng thái: Tất cả</option>
+                        <option value="0" selected="@(statusFilter == ExamStatus.Draft)">Nháp (Chưa xuất bản)</option>
+                        <option value="1" selected="@(statusFilter == ExamStatus.Published)">Đã xuất bản</option>
+                    </select>
+                </div>
+                <div class="col-md-4 text-md-right">
+                    <button type="submit" class="btn btn-toeic-outline px-3"><i class="fas fa-filter mr-1"></i> Lọc</button>
+                    <a asp-action="Index" class="btn btn-link text-muted">Đặt lại</a>
+                </div>
+            </div>
+        </form>
+
+        <!-- Exam Table -->
+        <div class="toeic-card overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead style="background:#F8FAFC;font-size:12px;color:#475569;">
+                        <tr>
+                            <th class="pl-4">Tên đề thi</th>
+                            <th>Thời gian</th>
+                            <th>Số câu</th>
+                            <th>Trạng thái</th>
+                            <th>Lượt thi</th>
+                            <th>Điểm TB</th>
+                            <th class="text-right pr-4">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Exams.Any())
+                        {
+                            <tr>
+                                <td colspan="7" class="text-center py-5 text-muted">
+                                    <i class="fas fa-folder-open fa-2x mb-2 d-block"></i>
+                                    Chưa có đề thi nào. Nhấn <strong>+ Import đề từ Word (.docx)</strong> để tạo đề đầu tiên!
+                                </td>
+                            </tr>
+                        }
+                        @foreach (var exam in Model.Exams)
+                        {
+                            <tr>
+                                <td class="pl-4 align-middle">
+                                    <div class="font-weight-bold text-dark">@exam.Title</div>
+                                    <small class="text-muted">@exam.SourceFileName • Tạo lúc @exam.CreationTime.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</small>
+                                </td>
+                                <td class="align-middle">@exam.DurationMinutes phút</td>
+                                <td class="align-middle">@exam.TotalQuestions câu</td>
+                                <td class="align-middle">
+                                    @if (exam.Status == ExamStatus.Published)
+                                    {
+                                        <span class="badge-toeic-published">● Đã xuất bản</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge-toeic-draft">● Nháp</span>
+                                    }
+                                </td>
+                                <td class="align-middle font-weight-bold">@exam.AttemptCount</td>
+                                <td class="align-middle">
+                                    @(exam.AverageScore.HasValue ? $"{exam.AverageScore.Value:0.##} / 100" : "—")
+                                </td>
+                                <td class="align-middle text-right pr-4">
+                                    <a asp-action="Preview" asp-route-id="@exam.Id" class="btn btn-sm btn-toeic-outline mr-1">
+                                        <i class="fas fa-eye"></i> @(exam.Status == ExamStatus.Draft ? "Xem & Sửa" : "Xem trước")
+                                    </a>
+
+                                    @if (exam.Status == ExamStatus.Draft)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-toeic-success mr-1"
+                                                onclick="openPublishModal(@exam.Id, '@Html.Raw(exam.Title.Replace("'", "\\'"))', @exam.DurationMinutes, @exam.TotalQuestions)">
+                                            <i class="fas fa-rocket"></i> Xuất bản
+                                        </button>
+
+                                        <form asp-action="Delete" asp-route-id="@exam.Id" method="post" class="d-inline"
+                                              onsubmit="return confirm('Bạn chắc chắn muốn xóa đề thi nháp này?');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-danger" style="border-radius:8px;">
+                                                <i class="fas fa-trash"></i> Xóa
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <a asp-action="Statistics" asp-route-id="@exam.Id" class="btn btn-sm btn-toeic-primary mr-1">
+                                            <i class="fas fa-chart-bar"></i> Thống kê
+                                        </a>
+                                        @if (exam.AttemptCount > 0)
+                                        {
+                                            <span class="text-muted small ml-1" title="Đề đã có sinh viên làm bài nên không thể sửa hoặc xóa">
+                                                <i class="fas fa-lock"></i> Đã khóa
+                                            </span>
+                                        }
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Screen 05 Figma: Publish & Fixed Shuffle Confirmation Modal -->
+<div class="modal fade" id="publishModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+        <div class="modal-content" style="border-radius:16px;border:2px solid #2563EB;">
+            <form id="publishForm" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body p-4">
+                    <h4 class="font-weight-bold text-brand-navy mb-1">🚀 Xác nhận Xuất bản Đề thi</h4>
+                    <p id="pubExamMeta" class="font-weight-bold text-dark mb-3"></p>
+
+                    <div class="toeic-alert-info mb-3" style="font-size:13px;line-height:1.7;">
+                        <div class="font-weight-bold mb-1">Quy tắc hoán vị cố định sẽ áp dụng khi Xuất bản:</div>
+                        <div>• <strong>Part 5 (101–130):</strong> Hoán vị vị trí câu hỏi (<code>SHUFFLE_Q=1</code>) &amp; hoán vị đáp án A/B/C/D.</div>
+                        <div>• <strong>Part 6 (131–146):</strong> Giữ nguyên thứ tự nhóm &amp; câu hỏi; hoán vị đáp án A/B/C/D.</div>
+                        <div>• <strong>Part 7 (147–200):</strong> Giữ nguyên thứ tự nhóm &amp; câu hỏi; hoán vị đáp án <strong>TRỪ câu chèn vị trí [1]–[4]</strong> (<code>SHUFFLE_A=0</code>).</div>
+                        <div>• <strong>Bảo toàn dữ liệu:</strong> Đáp án đúng &amp; gợi ý đi theo nội dung đáp án gốc; thống kê sau thi ánh xạ ngược về câu hỏi gốc.</div>
+                    </div>
+
+                    <div class="toeic-alert-warning mb-4" style="font-size:13px;">
+                        <strong>⚠ Lưu ý:</strong> Hệ thống sẽ lưu cố định bản đã trộn và mở cho Sinh viên thi trên App di động. Đề đã xuất bản hoặc đã có lượt thi sẽ không thể chỉnh sửa hoặc xóa.
+                    </div>
+
+                    <div class="text-right">
+                        <button type="button" class="btn btn-toeic-outline px-4 mr-2" data-bs-dismiss="modal" data-dismiss="modal">Hủy bỏ</button>
+                        <button type="submit" class="btn btn-toeic-success px-4">
+                            ✓ Xác nhận Xuất bản &amp; Mở ca thi
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        function openPublishModal(id, title, duration, totalQ) {
+            document.getElementById('pubExamMeta').innerText = 'Đề thi: ' + title + ' (' + totalQ + ' câu • ' + duration + ' phút)';
+            document.getElementById('publishForm').action = '/Exams/Publish/' + id;
+            const el = document.getElementById('publishModal');
+            if (window.bootstrap && bootstrap.Modal) {
+                bootstrap.Modal.getOrCreateInstance(el).show();
+            } else {
+                $('#publishModal').modal('show');
+            }
+        }
+    </script>
+}

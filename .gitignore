@@ -1,0 +1,25 @@
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vs/
+.vscode/
+.idea/
+*.suo
+*.user
+*.iml
+
+# Backend (.NET / ASP.NET Boilerplate)
+**/bin/
+**/obj/
+**/App_Data/Logs/
+**/node_modules/
+*.log
+
+# Frontend (Flutter / Android)
+frontend/build/
+frontend/.dart_tool/
+frontend/.flutter-plugins-dependencies
+frontend/android/.gradle/
+frontend/android/local.properties
+*.apk
+*.aab

@@ -1,0 +1,66 @@
+@using TOEIC.Exams.Dto
+@model (PreviewQuestionDto Q, int ExamId, bool CanEdit)
+@{
+    var q = Model.Q;
+    var opts = new[] { ("A", q.OptionA), ("B", q.OptionB), ("C", q.OptionC), ("D", q.OptionD) };
+}
+<div class="toeic-card p-3">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <div>
+            <span class="font-weight-bold text-brand-navy">Câu @q.QuestionNumber</span>
+            @if (q.PublishedDisplayNumber.HasValue && q.PublishedDisplayNumber.Value != q.QuestionNumber)
+            {
+                <span class="badge badge-info ml-1">Sau trộn: Câu @q.PublishedDisplayNumber</span>
+            }
+        </div>
+        <div class="d-flex align-items-center">
+            <span class="small mr-2" style="color:@(q.AllowShuffleAnswers ? "#475569" : "#D97706");font-weight:600;">
+                SHUFFLE_Q: @(q.AllowShuffleQuestion ? "1" : "0") | SHUFFLE_A: @(q.AllowShuffleAnswers ? "1" : "0")
+            </span>
+            @if (Model.CanEdit)
+            {
+                <button type="button" class="btn btn-xs btn-toeic-outline px-2 py-1"
+                        data-id="@q.Id"
+                        data-qnum="@q.QuestionNumber"
+                        data-part="@q.PartNumber"
+                        data-content="@q.Content"
+                        data-opta="@q.OptionA"
+                        data-optb="@q.OptionB"
+                        data-optc="@q.OptionC"
+                        data-optd="@q.OptionD"
+                        data-ans="@q.CorrectAnswer"
+                        data-hint="@q.Hint"
+                        data-shufq="@q.AllowShuffleQuestion.ToString().ToLower()"
+                        data-shufa="@q.AllowShuffleAnswers.ToString().ToLower()"
+                        onclick="openEditQuestion(this)">
+                    <i class="fas fa-edit"></i> Sửa
+                </button>
+            }
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(q.Content))
+    {
+        <div class="mb-2" style="font-size:14px;font-weight:500;white-space:pre-line;">@q.Content</div>
+    }
+    else
+    {
+        <div class="mb-2 text-muted small"><em>(Điền vào chỗ trống số @q.QuestionNumber trong đoạn văn)</em></div>
+    }
+
+    @foreach (var (lbl, txt) in opts)
+    {
+        var isAns = q.CorrectAnswer == lbl;
+        <div class="toeic-option-row @(isAns ? "is-correct" : "")" data-is-correct="@isAns.ToString().ToLower()">
+            <span class="mr-1">(@lbl)</span> @txt
+            @if (isAns)
+            {
+                <span class="answer-reveal-block float-right"><i class="fas fa-check-circle"></i> Đáp án đúng</span>
+            }
+        </div>
+    }
+
+    <div class="toeic-hint-box mt-2 answer-reveal-block">
+        <strong class="text-brand-navy">💡 Gợi ý:</strong> @q.Hint
+    </div>
+</div>

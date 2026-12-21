@@ -1,0 +1,251 @@
+/* TOEIC Reading Teacher Portal — Matching Figma Design System (19GjVnoM5O45X3pnGSTldh) */
+:root {
+  --brand-navy: #1E3A8A;
+  --brand-primary: #2563EB;
+  --brand-soft: #EFF6FF;
+  --surface-canvas: #F8FAFC;
+  --surface-card: #FFFFFF;
+  --surface-sidebar: #0F172A;
+  --border-default: #E2E8F0;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #94A3B8;
+  --status-success: #059669;
+  --status-success-soft: #ECFDF5;
+  --status-warning: #D97706;
+  --status-warning-soft: #FFFBEB;
+  --status-danger: #DC2626;
+  --status-danger-soft: #FEF2F2;
+}
+
+body, .content-wrapper, .main-sidebar, .main-header, .btn, .form-control, .card {
+  font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+}
+
+.content-wrapper {
+  background-color: var(--surface-canvas) !important;
+}
+
+.main-sidebar {
+  background-color: var(--surface-sidebar) !important;
+}
+
+.main-sidebar .brand-link {
+  border-bottom: 1px solid #1E293B !important;
+  background-color: var(--surface-sidebar) !important;
+}
+
+.sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link.active {
+  background-color: var(--brand-primary) !important;
+  color: #FFFFFF !important;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link {
+  border-radius: 8px;
+  color: #CBD5E1;
+  margin-bottom: 4px;
+}
+
+.toeic-card {
+  background: var(--surface-card);
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.toeic-kpi-card {
+  background: var(--surface-card);
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  padding: 18px 20px;
+}
+
+.toeic-kpi-title { font-size: 12px; font-weight: 500; color: var(--text-secondary); }
+.toeic-kpi-value { font-size: 26px; font-weight: 700; margin: 4px 0; }
+.toeic-kpi-sub { font-size: 12px; color: var(--text-muted); }
+
+.text-brand-navy { color: var(--brand-navy) !important; }
+.text-brand-primary { color: var(--brand-primary) !important; }
+.text-status-success { color: var(--status-success) !important; }
+.text-status-warning { color: var(--status-warning) !important; }
+.text-status-danger { color: var(--status-danger) !important; }
+
+.btn-toeic-primary {
+  background-color: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: #FFFFFF !important;
+  font-weight: 600;
+  border-radius: 8px;
+}
+.btn-toeic-primary:hover { background-color: #1D4ED8; border-color: #1D4ED8; }
+
+.btn-toeic-success {
+  background-color: var(--status-success);
+  border-color: var(--status-success);
+  color: #FFFFFF !important;
+  font-weight: 600;
+  border-radius: 8px;
+}
+.btn-toeic-success:hover { background-color: #047857; }
+
+.btn-toeic-outline {
+  background-color: #FFFFFF;
+  border: 1px solid var(--border-default);
+  color: var(--text-primary) !important;
+  font-weight: 500;
+  border-radius: 8px;
+}
+.btn-toeic-outline:hover { background-color: var(--surface-canvas); }
+
+.badge-toeic-published {
+  background: var(--status-success-soft);
+  color: var(--status-success);
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 12px;
+  display: inline-block;
+}
+
+.badge-toeic-draft {
+  background: var(--status-warning-soft);
+  color: var(--status-warning);
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 12px;
+  display: inline-block;
+}
+
+.badge-toeic-error {
+  background: var(--status-danger-soft);
+  color: var(--status-danger);
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.toeic-alert-danger {
+  background: var(--status-danger-soft);
+  border: 1px solid var(--status-danger);
+  color: var(--status-danger);
+  border-radius: 10px;
+  padding: 14px 18px;
+}
+
+.toeic-alert-warning {
+  background: var(--status-warning-soft);
+  border: 1px solid var(--status-warning);
+  color: #92400E;
+  border-radius: 10px;
+  padding: 14px 18px;
+}
+
+.toeic-alert-info {
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-primary);
+  color: var(--brand-navy);
+  border-radius: 10px;
+  padding: 14px 18px;
+}
+
+/* Passage & Word Tables */
+.toeic-passage-box {
+  background: var(--surface-canvas);
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  padding: 16px 18px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--text-primary);
+}
+
+.toeic-passage-box img {
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  margin: 8px 0;
+  background: #FFFFFF;
+}
+
+.toeic-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+  background: #FFFFFF;
+  font-size: 13px;
+}
+.toeic-table th, .toeic-table td {
+  border: 1px solid #CBD5E1;
+  padding: 8px 10px;
+  text-align: left;
+}
+.toeic-table th {
+  background: #EFF6FF;
+  color: var(--brand-navy);
+  font-weight: 600;
+}
+
+.toeic-option-row {
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-default);
+  background: var(--surface-canvas);
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+.toeic-option-row.is-correct {
+  background: var(--status-success-soft);
+  border-color: var(--status-success);
+  color: var(--status-success);
+  font-weight: 600;
+}
+
+.toeic-hint-box {
+  background: var(--brand-soft);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+/* Split-screen Login (Screen 01 Figma) */
+.toeic-login-page {
+  min-height: 100vh;
+  display: flex;
+  background: var(--surface-canvas);
+  margin: 0;
+}
+.toeic-login-left {
+  width: 44%;
+  min-width: 420px;
+  background: var(--brand-navy);
+  color: #FFFFFF;
+  padding: 64px 56px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.toeic-login-right {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+}
+.toeic-login-card {
+  width: 100%;
+  max-width: 440px;
+  background: #FFFFFF;
+  border: 1px solid var(--border-default);
+  border-radius: 16px;
+  padding: 36px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+@media (max-width: 900px) {
+  .toeic-login-left { display: none; }
+}

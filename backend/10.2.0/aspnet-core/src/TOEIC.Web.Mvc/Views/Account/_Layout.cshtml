@@ -1,0 +1,51 @@
+﻿@using Abp.Web.Security.AntiForgery
+@using TOEIC.Web.Resources
+@inject IAbpAntiForgeryManager AbpAntiForgeryManager
+@inject IWebResourceManager WebResourceManager
+@{
+    Layout = null;
+    AbpAntiForgeryManager.SetCookie(Context);
+    var pageTitle = !string.IsNullOrWhiteSpace(ViewBag.Title) ? ViewBag.Title + " — TOEIC Reading Portal" : "TOEIC Reading — Cổng Giảng Viên";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@pageTitle</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+    @await Html.PartialAsync("_Styles.cshtml")
+    <link href="~/css/toeic-figma.css" rel="stylesheet" asp-append-version="true" />
+    @RenderSection("styles", required: false)
+</head>
+<body class="toeic-login-page">
+    <div class="toeic-login-left">
+        <div style="display:inline-block;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,0.14);color:#E0F2FE;font-size:11px;font-weight:600;letter-spacing:0.5px;width:fit-content;margin-bottom:20px;">
+            HỆ THỐNG THI TRẮC NGHIỆM TOEIC READING
+        </div>
+        <h1 style="font-size:40px;font-weight:700;line-height:1.2;margin-bottom:16px;">
+            Cổng Quản Trị<br />Giảng Viên
+        </h1>
+        <p style="font-size:15px;color:#CBD5E1;line-height:1.6;margin-bottom:28px;">
+            Import đề thi chuẩn 100 câu từ file Word (.docx), rà soát lỗi tự động, hoán vị cố định khi xuất bản và theo dõi thống kê Top 10 câu sai nhiều nhất.
+        </p>
+        <div style="background:rgba(255,255,255,0.08);border-radius:12px;padding:20px;font-size:13px;line-height:1.9;color:#F8FAFC;">
+            <div>✓ &nbsp;Chuẩn bộ thẻ <b>[2380601873_...]</b> hỗ trợ chữ, bảng &amp; hình ảnh</div>
+            <div>✓ &nbsp;Kiểm lỗi toàn bộ 1 lần, không lưu dữ liệu lỗi vào SQL Server</div>
+            <div>✓ &nbsp;Hoán vị cố định Part 5/6/7 bảo toàn đáp án gốc &amp; gợi ý</div>
+        </div>
+    </div>
+
+    <div class="toeic-login-right">
+        <div class="toeic-login-card">
+            @RenderBody()
+        </div>
+    </div>
+
+    @await Html.PartialAsync("_Scripts.cshtml")
+    @RenderSection("scripts", required: false)
+    @WebResourceManager.RenderScripts()
+</body>
+</html>
